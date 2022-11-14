@@ -18,7 +18,7 @@ enum car_direction
 };
 
 // !! Implement this functions:
-void narrow_bridge_init(num_emergency_left, num_emergency_right);
+void narrow_bridge_init(void);
 void arrive_bridge(enum car_priority prio, enum car_direction dir);
 void exit_bridge(enum car_priority prio, enum car_direction dir);
 

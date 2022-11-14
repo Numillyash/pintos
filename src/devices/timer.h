@@ -7,19 +7,6 @@
 /* Number of timer interrupts per second. */
 #define TIMER_FREQ 100
 
-typedef struct threadListElement
-{
-    struct thread *thread;
-    int64_t whenWakeup;
-    struct threadListElement *next;
-}threadListElement;
-
-void InsertListThread(struct thread *_thread, int64_t _whenWakeup);
-void IfTreadUnsleep(void);
-void doSome(struct thread *_thread, int64_t _whenWakeup);
-
-
-
 void timer_init (void);
 void timer_calibrate (void);
 

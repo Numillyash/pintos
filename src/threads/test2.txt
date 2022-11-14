@@ -1,0 +1,38 @@
+qemu -hda /tmp/3LH5t2oVVH.dsk -m 4 -net none -serial stdio
+PiLo hda1
+Loading............
+Kernel command line: -q run 'narrow-bridge 0 0 0 1'
+Pintos booting with 3,968 kB RAM...
+367 pages available in kernel pool.
+367 pages available in user pool.
+Calibrating timer...  417,382,400 loops/s.
+Boot complete.
+Executing 'narrow-bridge 0 0 0 1':
+(narrow-bridge) begin
+(narrow-bridge) Vehicle:    1, prio: emer, direct: l <- r, ticks=  35
+(narrow-bridge) end
+Execution of 'narrow-bridge 0 0 0 1' complete.
+Timer: 45 ticks
+Thread: 0 idle ticks, 45 kernel ticks, 0 user ticks
+Console: 478 characters output
+Keyboard: 0 keys pressed
+Powering off...
+qemu -hda /tmp/cwvbrrWltw.dsk -m 4 -net none -serial stdio
+PiLo hda1
+Loading............
+Kernel command line: -q run 'narrow-bridge 0 0 0 1'
+Pintos booting with 3,968 kB RAM...
+367 pages available in kernel pool.
+367 pages available in user pool.
+Calibrating timer...  104,755,200 loops/s.
+Boot complete.
+Executing 'narrow-bridge 0 0 0 1':
+(narrow-bridge) begin
+(narrow-bridge) Vehicle:    1, prio: emer, direct: l <- r, ticks=  33
+(narrow-bridge) end
+Execution of 'narrow-bridge 0 0 0 1' complete.
+Timer: 44 ticks
+Thread: 0 idle ticks, 44 kernel ticks, 0 user ticks
+Console: 478 characters output
+Keyboard: 0 keys pressed
+Powering off...

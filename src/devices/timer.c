@@ -3,12 +3,11 @@
 #include <inttypes.h>
 #include <round.h>
 #include <stdio.h>
-#include "threads/malloc.h"
-  
 #include "devices/pit.h"
 #include "threads/interrupt.h"
 #include "threads/synch.h"
 #include "threads/thread.h"
+  
 /* See [8254] for hardware details of the 8254 timer chip. */
 
 #if TIMER_FREQ < 19
@@ -17,8 +16,6 @@
 #if TIMER_FREQ > 1000
 #error TIMER_FREQ <= 1000 recommended
 #endif
-
-threadListElement *head = NULL;
 
 /* Number of timer ticks since OS booted. */
 static int64_t ticks;
@@ -87,107 +84,16 @@ timer_elapsed (int64_t then)
   return timer_ticks () - then;
 }
 
-void InsertListThread(struct thread *_thread, int64_t _whenWakeup)
-{
-  //printf("Trying to add %llu ticks for %s thread\n", _whenWakeup, _thread->name);
-
-  //printf("Do some first, %llu\n", _whenWakeup);
-  //printf("InsertList, %llu\n", _whenWakeup);
-  threadListElement *cur = head;
-  if(_whenWakeup < cur->whenWakeup)
-  {
-    threadListElement *tmp = (threadListElement*) malloc(sizeof(threadListElement));
-    tmp->thread = _thread;
-    tmp->whenWakeup = _whenWakeup;
-    tmp->next = cur;
-    head = tmp;
-    //printf("InsertList case 1\n");
-
-  }
-  else
-  {
-    threadListElement *tmp = NULL;
-    while (cur != NULL)
-    {
-      //printf("cur wakeup %llu\n", cur->whenWakeup);
-      if(cur->whenWakeup < _whenWakeup && cur->next == NULL || 
-      cur->whenWakeup <= _whenWakeup && cur->next->whenWakeup > _whenWakeup )
-      {
-        //printf("Adding %llu after %llu\n",_whenWakeup, cur->whenWakeup);
-        tmp = (threadListElement*) malloc(sizeof(threadListElement));
-        tmp->thread = _thread;
-        tmp->whenWakeup = _whenWakeup;
-        tmp->next = cur->next;
-        cur->next = tmp;
-        break;
-      }
-      cur = cur->next;
-    }
-  }
-  //printf("Sorted\n");
-
-  threadListElement *tmp = head;
-  int count = 0;
-  
-  while (tmp != NULL)
-  {
-    //printf("%d %llu %s\n", count, tmp->whenWakeup, tmp->thread->name);
-    count++;
-    tmp = tmp->next;
-  }
-}
-
-void IfTreadUnsleep(void)
-{
-  //printf("Unsleep\n");
-  while(head != NULL && head->whenWakeup <= timer_ticks())
-  {
-    //printf("Unsleep sicle iteration, %llu, tt = %llu\n", head->whenWakeup, timer_ticks());
-    
-    thread_unblock(head->thread);
-
-    //printf("f1\n");
-    threadListElement *tmp = head;
-    //printf("f2\n");
-    head = head->next;
-    //printf("f3\n");
-    //free(tmp);
-    //printf("Unsleep sicle iteration end\n");
-
-  }
-}
-
-void doSome(struct thread *_thread, int64_t _whenWakeup)
-{
-  //printf("Do some start\n");
-  if(head == NULL)
-  {
-    threadListElement *tmp = (threadListElement*) malloc(sizeof(threadListElement));
-    tmp->thread = _thread;
-    tmp->whenWakeup = _whenWakeup;
-    tmp->next = NULL;
-    head = tmp;
-    //printf("Do some first, %llu\n", head->whenWakeup);
-  }
-  else
-    InsertListThread(_thread,_whenWakeup);
-  //printf("Do some end\n");
-}
-
 /* Sleeps for approximately TICKS timer ticks.  Interrupts must
    be turned on. */
 void
 timer_sleep (int64_t ticks) 
 {
-  int64_t waitTime = timer_ticks () + ticks;
-  enum intr_level oldIntrLvl;
-  oldIntrLvl = intr_disable();
-  doSome(thread_current(), waitTime);
-  thread_block();
-  intr_set_level(oldIntrLvl);
-  /*ASSERT (intr_get_level () == INTR_ON);
+  int64_t start = timer_ticks ();
+
+  ASSERT (intr_get_level () == INTR_ON);
   while (timer_elapsed (start) < ticks) 
-    thread_yield ();*/
+    thread_yield ();
 }
 
 /* Sleeps for approximately MS milliseconds.  Interrupts must be
@@ -266,7 +172,6 @@ timer_interrupt (struct intr_frame *args UNUSED)
 {
   ticks++;
   thread_tick ();
-  IfTreadUnsleep();
 }
 
 /* Returns true if LOOPS iterations waits for more than one timer

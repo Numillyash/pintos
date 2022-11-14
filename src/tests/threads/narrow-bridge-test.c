@@ -39,7 +39,7 @@ void test_narrow_bridge(unsigned int num_vehicles_left, unsigned int num_vehicle
 {
     threads_count_on_start = threads_count();
 
-    narrow_bridge_init(num_emergency_left, num_emergency_right);
+    narrow_bridge_init();
 
     create_vehicles(num_vehicles_left, thread_normal_left);
     create_vehicles(num_vehicles_right, thread_normal_right);
