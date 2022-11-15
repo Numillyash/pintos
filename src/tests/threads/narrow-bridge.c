@@ -98,151 +98,409 @@ void exit_bridge(enum car_priority prio UNUSED, enum car_direction dir UNUSED)
 	on_bridge--;
 	if (on_dir == dir_left)
 	{
-		if (doc_left > 0 && on_bridge == 1)
+		// Сейчас едем слева направо
+		if (doc_left > 1)
 		{
-			doc_left--;
-			sema_up(&s_doc_left);
-			on_bridge++;
-		}
-		else if (doc_left > 0 && on_bridge == 0)
-		{
-			doc_left--;
-			sema_up(&s_doc_left);
-			on_bridge++;
-			if (doc_left)
+			// Слева больше одной скорой ждут очереди
+			if (on_bridge < 2)
 			{
+				// на мосту есть место
 				doc_left--;
 				sema_up(&s_doc_left);
 				on_bridge++;
-			}
-		}
-		else if (doc_left == 0 && doc_right > 0 && on_bridge == 0)
-		{
-			on_dir = dir_right;
-			doc_right--;
-			sema_up(&s_doc_right);
-			on_bridge++;
-			if (doc_right)
-			{
-				doc_right--;
-				sema_up(&s_doc_right);
-				on_bridge++;
-			}
-		}
-		else if (doc_left == 0 && doc_right == 0) // нет скорых
-		{
-			if (car_left > 0 && on_bridge == 1)
-			{
-				car_left--;
-				sema_up(&s_car_left);
-				on_bridge++;
-			}
-			else if (car_left > 0 && on_bridge == 0)
-			{
-				car_left--;
-				sema_up(&s_car_left);
-				on_bridge++;
-				if (car_left)
+				if (on_bridge < 2)
 				{
-					car_left--;
-					sema_up(&s_car_left);
+					// На мосту осталось еще место
+					doc_left--;
+					sema_up(&s_doc_left);
 					on_bridge++;
 				}
 			}
-			else if (car_left == 0 && car_right > 0 && on_bridge == 0)
+		}
+		else
+		{
+			// Слева либо нет скорых, либо 1 (особый случай)
+			if (on_bridge == 0 && doc_right > 1)
 			{
+				// Справа больше одной скорой ждут очереди, а мост пуст
+				doc_right--;
+				sema_up(&s_doc_right);
 				on_dir = dir_right;
-				car_right--;
-				sema_up(&s_car_right);
 				on_bridge++;
-				if (car_right)
+				if (on_bridge < 2)
 				{
-					car_right--;
-					sema_up(&s_car_right);
+					// На мосту осталось еще место
+					doc_right--;
+					sema_up(&s_doc_right);
 					on_bridge++;
 				}
+				// Скорые сменили направление на справа
 			}
-			else if (car_left == 0 && car_right > 0 && on_bridge == 1)
+			else if (doc_left == 1)
 			{
-				car_right--;
-				sema_up(&s_car_right);
-				on_bridge++;
+				// Слева осталась ровно одна скорая
+				if (on_bridge == 1)
+				{
+					// На мосту кто-то остался
+					doc_left--;
+					sema_up(&s_doc_left);
+					on_bridge++;
+				}
+				else if (on_bridge == 0)
+				{
+					// Мост пустой
+					doc_left--;
+					sema_up(&s_doc_left);
+					on_bridge++;
+					if (car_left > 0)
+					{
+						// Можем пустить машинки слева
+						car_left--;
+						sema_up(&s_car_left);
+						on_bridge++;
+					}
+				}
+			}
+			else
+			{
+				// Слева нет скорых, смотрим справа
+				if (doc_right == 1)
+				{
+					// Справа осталась ровно одна скорая
+					if (on_bridge == 0)
+					{
+						on_dir = dir_right;
+						// На мосту кто-то остался
+						doc_right--;
+						sema_up(&s_doc_right);
+						on_bridge++;
+						if (car_right > 0)
+						{
+							// Можем пустить машинки слева
+							car_right--;
+							sema_up(&s_car_right);
+							on_bridge++;
+						}
+					}
+				}
+				else
+				{
+					// Скорых не осталось
+					// Пускаем машинки
+					if (car_left > 0 && on_bridge == 1)
+					{
+						// На мосту кто-то есть, а слева есть машинки
+						car_left--;
+						sema_up(&s_car_left);
+						on_bridge++;
+					}
+					else if (car_left > 0 && on_bridge == 0)
+					{
+						// Мост пустой, а слева есть машинки
+						car_left--;
+						sema_up(&s_car_left);
+						on_bridge++;
+						if (car_left)
+						{
+							car_left--;
+							sema_up(&s_car_left);
+							on_bridge++;
+						}
+					}
+					else if (car_left == 0 && car_right > 0 && on_bridge == 0)
+					{
+						// Мост пустой, слева нет машинок, смотрим справа
+						on_dir = dir_right;
+						car_right--;
+						sema_up(&s_car_right);
+						on_bridge++;
+						if (car_right)
+						{
+							car_right--;
+							sema_up(&s_car_right);
+							on_bridge++;
+						}
+					}
+				}
 			}
 		}
 	}
-	else
+	else if (on_dir == dir_right)
 	{
-		if (doc_right > 0 && on_bridge == 1)
+		// Сейчас едем справа налево
+		if (doc_right > 1)
 		{
-			doc_right--;
-			sema_up(&s_doc_right);
-			on_bridge++;
-		}
-		else if (doc_right > 0 && on_bridge == 0)
-		{
-			doc_right--;
-			sema_up(&s_doc_right);
-			on_bridge++;
-			if (doc_right)
+			// Слева больше одной скорой ждут очереди
+			if (on_bridge < 2)
 			{
+				// на мосту есть место
 				doc_right--;
 				sema_up(&s_doc_right);
 				on_bridge++;
+				if (on_bridge < 2)
+				{
+					// На мосту осталось еще место
+					doc_right--;
+					sema_up(&s_doc_right);
+					on_bridge++;
+				}
 			}
 		}
-		else if (doc_right == 0 && doc_left && on_bridge == 0)
+		else
 		{
-			doc_left--;
-			on_dir = dir_left;
-			sema_up(&s_doc_left);
-			on_bridge++;
-			if (doc_left)
+			// Справа либо нет скорых, либо 1 (особый случай)
+			if (on_bridge == 0 && doc_left > 1)
 			{
+				// Слева больше одной скорой ждут очереди, а мост пуст
 				doc_left--;
 				sema_up(&s_doc_left);
-				on_bridge++;
-			}
-		}
-		else if (doc_left == 0 && doc_right == 0) // нет скорых
-		{
-			if (car_right > 0 && on_bridge == 1)
-			{
-				car_right--;
-				sema_up(&s_car_right);
-				on_bridge++;
-			}
-			if (car_right > 0 && on_bridge == 0)
-			{
-				car_right--;
-				sema_up(&s_car_right);
-				on_bridge++;
-				if (car_right)
-				{
-					car_right--;
-					sema_up(&s_car_right);
-					on_bridge++;
-				}
-			}
-			else if (car_right == 0 && car_left > 0 && on_bridge == 0)
-			{
 				on_dir = dir_left;
-				car_left--;
-				sema_up(&s_car_left);
 				on_bridge++;
-				if (car_left)
+				if (on_bridge < 2)
 				{
-					car_left--;
-					sema_up(&s_car_left);
+					// На мосту осталось еще место
+					doc_left--;
+					sema_up(&s_doc_left);
 					on_bridge++;
 				}
+				// Скорые сменили направление на слева
 			}
-			else if (car_right == 0 && car_left > 0 && on_bridge == 1)
+			else if (doc_right == 1)
 			{
-				car_left--;
-				sema_up(&s_car_left);
-				on_bridge++;
+				// Справа осталась ровно одна скорая
+				if (on_bridge == 1)
+				{
+					// На мосту кто-то остался
+					doc_right--;
+					sema_up(&s_doc_right);
+					on_bridge++;
+				}
+				else if (on_bridge == 0)
+				{
+					// Мост пустой
+					doc_right--;
+					sema_up(&s_doc_right);
+					on_bridge++;
+					if (car_right > 0)
+					{
+						// Можем пустить машинки справа
+						car_right--;
+						sema_up(&s_car_right);
+						on_bridge++;
+					}
+				}
+			}
+			else
+			{
+				// Справа нет скорых, смотрим Слева
+				if (doc_left == 1)
+				{
+					// Слева осталась ровно одна скорая
+					if (on_bridge == 0)
+					{
+						on_dir = dir_left;
+						// На мосту никого нет
+						doc_left--;
+						sema_up(&s_doc_left);
+						on_bridge++;
+						if (car_left > 0)
+						{
+							// Можем пустить машинки справа
+							car_left--;
+							sema_up(&s_car_left);
+							on_bridge++;
+						}
+					}
+				}
+				else
+				{
+					// Скорых не осталось
+					// Пускаем машинки
+					if (car_right > 0 && on_bridge == 1)
+					{
+						// На мосту кто-то есть, а справа есть машинки
+						car_right--;
+						sema_up(&s_car_right);
+						on_bridge++;
+					}
+					else if (car_right > 0 && on_bridge == 0)
+					{
+						// Мост пустой, а справа есть машинки
+						car_right--;
+						sema_up(&s_car_right);
+						on_bridge++;
+						if (car_right)
+						{
+							car_right--;
+							sema_up(&s_car_right);
+							on_bridge++;
+						}
+					}
+					else if (car_right == 0 && car_left > 0 && on_bridge == 0)
+					{
+						// Мост пустой, справа нет машинок, смотрим слева
+						on_dir = dir_left;
+						car_left--;
+						sema_up(&s_car_left);
+						on_bridge++;
+						if (car_left)
+						{
+							car_left--;
+							sema_up(&s_car_left);
+							on_bridge++;
+						}
+					}
+				}
 			}
 		}
 	}
+	// if (on_dir == dir_left)
+	// {
+	// 	if (doc_left > 0 && on_bridge == 1)
+	// 	{
+	// 		doc_left--;
+	// 		sema_up(&s_doc_left);
+	// 		on_bridge++;
+	// 	}
+	// 	else if (doc_left > 0 && on_bridge == 0)
+	// 	{
+	// 		doc_left--;
+	// 		sema_up(&s_doc_left);
+	// 		on_bridge++;
+	// 		if (doc_left)
+	// 		{
+	// 			doc_left--;
+	// 			sema_up(&s_doc_left);
+	// 			on_bridge++;
+	// 		}
+	// 	}
+	// 	else if (doc_left == 0 && doc_right > 0 && on_bridge == 0)
+	// 	{
+	// 		on_dir = dir_right;
+	// 		doc_right--;
+	// 		sema_up(&s_doc_right);
+	// 		on_bridge++;
+	// 		if (doc_right)
+	// 		{
+	// 			doc_right--;
+	// 			sema_up(&s_doc_right);
+	// 			on_bridge++;
+	// 		}
+	// 	}
+	// 	else if (doc_left == 0 && doc_right == 0) // нет скорых
+	// 	{
+	// 		if (car_left > 0 && on_bridge == 1)
+	// 		{
+	// 			car_left--;
+	// 			sema_up(&s_car_left);
+	// 			on_bridge++;
+	// 		}
+	// 		else if (car_left > 0 && on_bridge == 0)
+	// 		{
+	// 			car_left--;
+	// 			sema_up(&s_car_left);
+	// 			on_bridge++;
+	// 			if (car_left)
+	// 			{
+	// 				car_left--;
+	// 				sema_up(&s_car_left);
+	// 				on_bridge++;
+	// 			}
+	// 		}
+	// 		else if (car_left == 0 && car_right > 0 && on_bridge == 0)
+	// 		{
+	// 			on_dir = dir_right;
+	// 			car_right--;
+	// 			sema_up(&s_car_right);
+	// 			on_bridge++;
+	// 			if (car_right)
+	// 			{
+	// 				car_right--;
+	// 				sema_up(&s_car_right);
+	// 				on_bridge++;
+	// 			}
+	// 		}
+	// 		else if (car_left == 0 && car_right > 0 && on_bridge == 1)
+	// 		{
+	// 			car_right--;
+	// 			sema_up(&s_car_right);
+	// 			on_bridge++;
+	// 		}
+	// 	}
+	// }
+	// else
+	// {
+	// 	if (doc_right > 0 && on_bridge == 1)
+	// 	{
+	// 		doc_right--;
+	// 		sema_up(&s_doc_right);
+	// 		on_bridge++;
+	// 	}
+	// 	else if (doc_right > 0 && on_bridge == 0)
+	// 	{
+	// 		doc_right--;
+	// 		sema_up(&s_doc_right);
+	// 		on_bridge++;
+	// 		if (doc_right)
+	// 		{
+	// 			doc_right--;
+	// 			sema_up(&s_doc_right);
+	// 			on_bridge++;
+	// 		}
+	// 	}
+	// 	else if (doc_right == 0 && doc_left && on_bridge == 0)
+	// 	{
+	// 		doc_left--;
+	// 		on_dir = dir_left;
+	// 		sema_up(&s_doc_left);
+	// 		on_bridge++;
+	// 		if (doc_left)
+	// 		{
+	// 			doc_left--;
+	// 			sema_up(&s_doc_left);
+	// 			on_bridge++;
+	// 		}
+	// 	}
+	// 	else if (doc_left == 0 && doc_right == 0) // нет скорых
+	// 	{
+	// 		if (car_right > 0 && on_bridge == 1)
+	// 		{
+	// 			car_right--;
+	// 			sema_up(&s_car_right);
+	// 			on_bridge++;
+	// 		}
+	// 		if (car_right > 0 && on_bridge == 0)
+	// 		{
+	// 			car_right--;
+	// 			sema_up(&s_car_right);
+	// 			on_bridge++;
+	// 			if (car_right)
+	// 			{
+	// 				car_right--;
+	// 				sema_up(&s_car_right);
+	// 				on_bridge++;
+	// 			}
+	// 		}
+	// 		else if (car_right == 0 && car_left > 0 && on_bridge == 0)
+	// 		{
+	// 			on_dir = dir_left;
+	// 			car_left--;
+	// 			sema_up(&s_car_left);
+	// 			on_bridge++;
+	// 			if (car_left)
+	// 			{
+	// 				car_left--;
+	// 				sema_up(&s_car_left);
+	// 				on_bridge++;
+	// 			}
+	// 		}
+	// 		else if (car_right == 0 && car_left > 0 && on_bridge == 1)
+	// 		{
+	// 			car_left--;
+	// 			sema_up(&s_car_left);
+	// 			on_bridge++;
+	// 		}
+	// 	}
+	// }
 	// printf("?=Stats:\ncurrent: prio: %d, dir %d\ncl:%d, cr:%d\ndl:%d, dr:%d\non_br:%d, on_dr:%d\n", prio, dir, car_left, car_right, doc_left, doc_right, on_bridge, on_dir);
 }
