@@ -19,6 +19,8 @@
 #include "threads/thread.h"
 #include "threads/vaddr.h"
 
+#define MAX_CMD_LINE_SYMB_COUNT 256
+
 static thread_func start_process NO_RETURN;
 static bool load(const char *cmdline, void (**eip)(void), void **esp);
 
@@ -196,7 +198,7 @@ struct Elf32_Phdr
 #define PF_W 2 /* Writable. */
 #define PF_R 4 /* Readable. */
 
-static bool setup_stack(void **esp);
+static bool setup_stack(void **esp, char *filename, char *arguments);
 static bool validate_segment(const struct Elf32_Phdr *, struct file *);
 static bool load_segment(struct file *file, off_t ofs, uint8_t *upage,
                          uint32_t read_bytes, uint32_t zero_bytes,
@@ -214,15 +216,27 @@ bool load(const char *file_name, void (**eip)(void), void **esp)
   off_t file_ofs;
   bool success = false;
   int i;
+  char *filename, *arguments;
 
   /* Allocate and activate page directory. */
   t->pagedir = pagedir_create();
-  if (t->pagedir == NULL)
+  if (t->pagedir == MAX_CMD_LINE_SYMB_COUNT)
     goto done;
   process_activate();
 
+  /* Parcing the line */
+  int cmdlen = strlen(file_name);
+  if (cmdlen > MAX_CMD_LINE_SYMB_COUNT)
+  {
+    printf("Command line is too big\n");
+    goto done;
+  }
+  char cmd_buff[MAX_CMD_LINE_SYMB_COUNT + 1];
+  strlcpy(cmd_buff, file_name, cmdlen + 1);
+  filename = strtok_r(cmd_buff, " ", &arguments);
+
   /* Open executable file. */
-  file = filesys_open(file_name);
+  file = filesys_open(filename);
   if (file == NULL)
   {
     printf("load: %s: open failed\n", file_name);
@@ -295,7 +309,7 @@ bool load(const char *file_name, void (**eip)(void), void **esp)
   }
 
   /* Set up stack. */
-  if (!setup_stack(esp))
+  if (!setup_stack(esp, filename, arguments))
     goto done;
 
   /* Start address. */
@@ -306,6 +320,7 @@ bool load(const char *file_name, void (**eip)(void), void **esp)
 done:
   /* We arrive here whether the load is successful or not. */
   file_close(file);
+  printf("PROGRAMM %s | %s\n", filename, arguments);
   return success;
 }
 
@@ -420,7 +435,7 @@ load_segment(struct file *file, off_t ofs, uint8_t *upage,
 /* Create a minimal stack by mapping a zeroed page at the top of
    user virtual memory. */
 static bool
-setup_stack(void **esp)
+setup_stack(void **esp, char *filename, char *arguments)
 {
   uint8_t *kpage;
   bool success = false;
@@ -430,7 +445,54 @@ setup_stack(void **esp)
   {
     success = install_page(((uint8_t *)PHYS_BASE) - PGSIZE, kpage, true);
     if (success)
+    {
       *esp = PHYS_BASE;
+
+      /* Начали работу со стеком */
+
+      int num_tokens = 0;
+      int total_size = 0;
+      char *argv[64];
+
+      // Сохранили в стек
+      char *token = strtok_r(NULL, " ", &arguments);
+      while (token != NULL)
+      {
+        int size = strlen(token) + 1;
+        total_size += size;
+        *esp -= size;
+        memcpy(*esp, token, size);
+        num_tokens++;
+        argv[num_tokens] = *esp;
+        token = strtok_r(NULL, " ", &arguments);
+      }
+
+      // Положили в стек название файла
+      int size = strlen(filename) + 1;
+      *esp -= size;
+      memcpy(*esp, filename, size);
+      argv[0] = *esp;
+
+      argv[num_tokens + 1] = NULL; // for null
+      // TODO как зачем и почему
+      int padding = 4 * ((total_size + 3) / 4) - total_size;
+      *esp -= padding;
+      memset(*esp, 0, padding);
+      *esp -= 4 * (num_tokens + 2);
+      memcpy(*esp, argv, 4 * (num_tokens + 2));
+
+      // Закинули в стек адрес аргументов
+      *esp -= sizeof(char **);
+      *((int *)*esp) = (int)(*esp + sizeof(char **));
+
+      // Закинули в стек количество аргументов
+      *esp -= sizeof(int);
+      *((int *)*esp) = num_tokens + 1;
+      // TODO Закинули в стек адрес возврата?
+      *esp -= sizeof(void *);
+      *((int *)*esp) = 0;
+      /* Закончили работу со стеком */
+    }
     else
       palloc_free_page(kpage);
   }
