@@ -8,7 +8,7 @@
 #include "userprog/gdt.h"
 #include "userprog/pagedir.h"
 #include "userprog/tss.h"
-#include "userprog/syscall.h"
+
 #include "filesys/directory.h"
 #include "filesys/file.h"
 #include "filesys/filesys.h"
@@ -19,10 +19,14 @@
 #include "threads/thread.h"
 #include "threads/vaddr.h"
 
+#include "userprog/syscall.h"
+#include "threads/synch.h"
+
 #define MAX_CMD_LINE_SYMB_COUNT 256
 
 static thread_func start_process NO_RETURN;
 static bool load(const char *cmdline, void (**eip)(void), void **esp);
+struct semaphore sema;
 
 /* Starts a new thread running a user program loaded from
    FILENAME.  The new thread may be scheduled (and may even exit)
@@ -41,6 +45,13 @@ tid_t process_execute(const char *file_name)
   strlcpy(fn_copy, file_name, PGSIZE);
 
   /* Create a new thread to execute FILE_NAME. */
+  sema_init(&sema, 0);
+  char *filename, *arguments;
+  int len = strlen(file_name) + 1;
+  char cmd_copy[len];
+  strlcpy(cmd_copy, file_name, len);
+  filename = strtok_r(cmd_copy, " ", &arguments);
+
   tid = thread_create(file_name, PRI_DEFAULT, start_process, fn_copy);
   if (tid == TID_ERROR)
     palloc_free_page(fn_copy);
@@ -92,6 +103,7 @@ start_process(void *file_name_)
    does nothing. */
 int process_wait(tid_t child_tid UNUSED)
 {
+  sema_down(&sema);
   return -1;
 }
 
@@ -101,7 +113,7 @@ void process_exit(void)
   struct thread *cur = thread_current();
   uint32_t *pd;
   printf("%s: exit(%d)\n", cur->name, exit_code);
-
+  sema_down(&sema);
   /* Destroy the current process's page directory and switch back
      to the kernel-only page directory. */
   pd = cur->pagedir;
@@ -320,7 +332,7 @@ bool load(const char *file_name, void (**eip)(void), void **esp)
 done:
   /* We arrive here whether the load is successful or not. */
   file_close(file);
-  printf("PROGRAMM %s | %s\n", filename, arguments);
+  // printf("PROGRAMM %s | %s\n", filename, arguments);
   return success;
 }
 
