@@ -52,7 +52,7 @@ tid_t process_execute(const char *file_name)
   strlcpy(cmd_copy, file_name, len);
   filename = strtok_r(cmd_copy, " ", &arguments);
 
-  tid = thread_create(file_name, PRI_DEFAULT, start_process, fn_copy);
+  tid = thread_create(filename, PRI_DEFAULT, start_process, fn_copy);
   if (tid == TID_ERROR)
     palloc_free_page(fn_copy);
   return tid;
