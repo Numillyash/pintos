@@ -44,7 +44,7 @@ tid_t process_execute(const char *file_name)
     return TID_ERROR;
   strlcpy(fn_copy, file_name, PGSIZE);
 
-  /* Create a new thread to execute FILE_NAME. */
+  /* Отделение имени файла от аргумента */
   sema_init(&sema, 0);
   char *filename, *arguments;
   int len = strlen(file_name) + 1;
@@ -52,6 +52,7 @@ tid_t process_execute(const char *file_name)
   strlcpy(cmd_copy, file_name, len);
   filename = strtok_r(cmd_copy, " ", &arguments);
 
+  /* Create a new thread to execute FILE_NAME. */
   tid = thread_create(filename, PRI_DEFAULT, start_process, fn_copy);
   if (tid == TID_ERROR)
     palloc_free_page(fn_copy);
@@ -235,7 +236,8 @@ bool load(const char *file_name, void (**eip)(void), void **esp)
   if (t->pagedir == MAX_CMD_LINE_SYMB_COUNT)
     goto done;
   process_activate();
-
+  //// раставь тудушки там где лишнее
+  // ну во-первых можно не засовывать в stack_setup
   /* Parcing the line */
   int cmdlen = strlen(file_name);
   if (cmdlen > MAX_CMD_LINE_SYMB_COUNT)
@@ -462,8 +464,8 @@ setup_stack(void **esp, char *filename, char *arguments)
 
       /* Начали работу со стеком */
 
-      int num_tokens = 0;
-      int total_size = 0;
+      int str_count = 0;
+      int size_all = 0;
       char *argv[64];
 
       // Сохранили в стек
@@ -471,11 +473,11 @@ setup_stack(void **esp, char *filename, char *arguments)
       while (token != NULL)
       {
         int size = strlen(token) + 1;
-        total_size += size;
+        size_all += size;
         *esp -= size;
         memcpy(*esp, token, size);
-        num_tokens++;
-        argv[num_tokens] = *esp;
+        str_count++;
+        argv[str_count] = *esp;
         token = strtok_r(NULL, " ", &arguments);
       }
 
@@ -485,13 +487,13 @@ setup_stack(void **esp, char *filename, char *arguments)
       memcpy(*esp, filename, size);
       argv[0] = *esp;
 
-      argv[num_tokens + 1] = NULL; // for null
+      argv[str_count + 1] = NULL; // for null
       // TODO как зачем и почему
-      int padding = 4 * ((total_size + 3) / 4) - total_size;
+      int padding = (4 - size_all % 4) % 4;
       *esp -= padding;
       memset(*esp, 0, padding);
-      *esp -= 4 * (num_tokens + 2);
-      memcpy(*esp, argv, 4 * (num_tokens + 2));
+      *esp -= 4 * (str_count + 2);
+      memcpy(*esp, argv, 4 * (str_count + 2));
 
       // Закинули в стек адрес аргументов
       *esp -= sizeof(char **);
@@ -499,11 +501,14 @@ setup_stack(void **esp, char *filename, char *arguments)
 
       // Закинули в стек количество аргументов
       *esp -= sizeof(int);
-      *((int *)*esp) = num_tokens + 1;
+      *((int *)*esp) = str_count + 1;
       // TODO Закинули в стек адрес возврата?
       *esp -= sizeof(void *);
       *((int *)*esp) = 0;
       /* Закончили работу со стеком */
+      // короче это нужно для того чтобы вид проги был всегда один и тот же
+      // вид именно в стеке, то есть любая прога выглядит по структуре одинакого
+      // потому что нам ничего не нужно возвращать и сейчас возвращаемый эл- мнимый
     }
     else
       palloc_free_page(kpage);
